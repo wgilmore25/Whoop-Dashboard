@@ -14,7 +14,7 @@ import path from "path";
 
 dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 // ── All tables that must exist after migrations 001–004 ───────
 
@@ -70,7 +70,7 @@ function checkEnv(): boolean {
 // ── Migration check ───────────────────────────────────────────
 
 async function verifyMigrations(
-  service: ReturnType<typeof createClient>
+  service: SupabaseClient
 ): Promise<boolean> {
   console.log("\n── Migration check ───────────────────────────────────────");
   let failures = 0;
@@ -96,7 +96,7 @@ async function verifyMigrations(
 // ── RLS spot-check ────────────────────────────────────────────
 
 async function verifyRLS(
-  anon: ReturnType<typeof createClient>
+  anon: SupabaseClient
 ): Promise<boolean> {
   console.log("\n── RLS check (unauthenticated reads must return 0 rows) ──");
   let failures = 0;
@@ -126,7 +126,7 @@ async function verifyRLS(
 // ── Unique-constraint check (migration 003) ───────────────────
 
 async function verifyConstraints(
-  service: ReturnType<typeof createClient>
+  service: SupabaseClient
 ): Promise<boolean> {
   console.log("\n── Constraint check (migration 003) ──────────────────────");
 

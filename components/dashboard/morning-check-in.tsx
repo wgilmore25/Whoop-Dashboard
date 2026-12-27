@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -16,7 +17,7 @@ const sessions: Record<SessionCategory, string> = {
   recovery: "Recovery", zone2: "Easy aerobic", tempo: "Tempo", high_intensity: "High intensity",
   strength_only: "Strength", off: "Rest",
 };
-const selectClass = "mt-1 block w-full rounded border px-2 py-1 text-foreground";
+const selectClass = "mt-1 block w-full rounded border bg-background px-2 py-1 text-sm text-foreground";
 type Form = Omit<CheckIn, "user_id" | "date" | "updated_at">;
 
 export function MorningCheckIn() {
@@ -28,6 +29,8 @@ export function MorningCheckIn() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,7 +40,10 @@ export function MorningCheckIn() {
         if (!response.ok) throw new Error("Could not load check-in");
         const data = await response.json();
         if (controller.signal.aborted) return;
-        if (data) setForm((current) => ({ ...current, ...data }));
+        if (data) {
+          setForm((current) => ({ ...current, ...data }));
+          setSaved(true);
+        }
         setReady(true);
       } catch {
         if (!controller.signal.aborted) setMessage("Could not load your check-in. Refresh the page to retry.");
@@ -76,6 +82,8 @@ export function MorningCheckIn() {
       setMessage(result.recommendation_updated
         ? "Check-in saved."
         : "Check-in saved. The recommendation could not refresh. Try saving again.");
+      setSaved(true);
+      if (result.recommendation_updated) setExpanded(false);
       router.refresh();
     } catch {
       setMessage("Could not confirm the save. Try again.");
@@ -85,13 +93,18 @@ export function MorningCheckIn() {
   };
   return (
     <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Morning check-in</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3 text-sm">
-        <p className="text-xs text-muted-foreground">Enter today’s plan and how you feel to update your recommendation.</p>
-        <fieldset className="space-y-3" disabled={!ready || saving}>
-          <div className="grid grid-cols-2 gap-2">
+      <button type="button" aria-expanded={expanded} aria-controls="morning-check-in-fields"
+        onClick={() => setExpanded((value) => !value)}
+        className="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-sm font-semibold">Morning check-in</span>
+          <span className="text-xs text-muted-foreground">{!ready ? "Loading…" : saved ? "Saved · Edit today’s inputs" : "Add your plan and how you feel"}</span>
+        </span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`} />
+      </button>
+      <div id="morning-check-in-fields" hidden={!expanded} className="border-t px-4 py-3 text-sm">
+        <fieldset className="space-y-2" disabled={!ready || saving}>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
             {(Object.keys(scores) as (keyof typeof scores)[]).map((name) => (
               <label key={name} className="text-xs text-muted-foreground">
                 {scores[name]}
@@ -100,9 +113,7 @@ export function MorningCheckIn() {
                 </select>
               </label>
             ))}
-          </div>
 
-          <div className="grid gap-2 sm:grid-cols-2">
             <label className="text-xs text-muted-foreground">
               Planned session
               <select className={selectClass} value={form.planned_session ?? ""} onChange={(event) => {
@@ -152,7 +163,7 @@ export function MorningCheckIn() {
           </div>
 
           {form.pain_or_injury && (
-            <div className="space-y-3 rounded-md border p-3">
+            <div className="space-y-2 rounded-md border p-2">
               <label className="block text-xs text-muted-foreground">
                 Body region (optional)
                 <select className={selectClass} value={form.pain_region ?? ""} onChange={(event) =>
@@ -175,10 +186,10 @@ export function MorningCheckIn() {
               </fieldset>
             </div>
           )}
-          <Button type="button" loading={saving} onClick={save}>Save check-in</Button>
+          <Button type="button" size="sm" loading={saving} onClick={save}>Save check-in</Button>
         </fieldset>
-        {message && <p role="status" className="text-xs text-muted-foreground">{message}</p>}
-      </CardContent>
+      </div>
+      {message && <p role="status" className="px-4 pb-2 text-xs text-muted-foreground">{message}</p>}
     </Card>
   );
 }

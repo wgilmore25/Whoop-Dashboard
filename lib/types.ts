@@ -28,6 +28,8 @@ export interface DecisionContext {
   movement_note?: string | null;
   why: string[];
   evaluated_at: string;
+  /** Retrospective estimate, not advice delivered on the historical date. */
+  backfilled?: boolean;
   check_in_updated_at: string | null;
 }
 
@@ -215,7 +217,10 @@ export interface TrendPoint {
   recovery_score: number | null;
   load_3d: number | null;
   sleep_hours: number | null;
+  sleep_baseline_hours: number | null;
+  sleep_quality_score: number | null;
   recommended_session: SessionCategory | null;
+  recommendation_backfilled?: boolean;
 }
 
 // ── User settings ────────────────────────────────────────────

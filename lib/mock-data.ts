@@ -3,6 +3,7 @@
 // Rendered when NEXT_PUBLIC_MOCK_MODE=true
 // ============================================================
 
+import { ewma } from "./sync/normalization";
 import type {
   DashboardData,
   DailyMetrics,
@@ -171,7 +172,7 @@ export const mockExplanation: RecommendationExplanation = {
 };
 
 // ── Trend data (14 days) ─────────────────────────────────────
-export const mockTrendData: TrendPoint[] = [
+const mockTrendRows: Omit<TrendPoint, "sleep_baseline_hours" | "sleep_quality_score">[] = [
   { date: "2026-03-10", recovery_score: 74, load_3d: 1100, sleep_hours: 7.8, recommended_session: "tempo" },
   { date: "2026-03-11", recovery_score: 66, load_3d: 1280, sleep_hours: 7.2, recommended_session: "zone2" },
   { date: "2026-03-12", recovery_score: 55, load_3d: 1450, sleep_hours: 6.9, recommended_session: "zone2" },
@@ -187,6 +188,13 @@ export const mockTrendData: TrendPoint[] = [
   { date: "2026-03-22", recovery_score: 45, load_3d: 1758, sleep_hours: 6.5, recommended_session: "zone2" },
   { date: "2026-03-23", recovery_score: 62, load_3d: 1758, sleep_hours: 7.25, recommended_session: "zone2" },
 ];
+export const mockTrendData: TrendPoint[] = mockTrendRows.map((row, index) => ({
+  ...row,
+  sleep_baseline_hours: ewma(mockTrendRows.slice(Math.max(0, index - 14), index)
+    .map((point) => point.sleep_hours).filter((value): value is number => value != null)),
+  sleep_quality_score: null,
+}));
+
 
 // ── OAuth connection stubs ────────────────────────────────────
 export const mockConnections: { whoop: OAuthConnection; strava: OAuthConnection } = {

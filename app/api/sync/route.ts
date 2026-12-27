@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { fetchWhoopRecoveries, fetchWhoopSleep, refreshWhoopToken } from "@/lib/sync/whoop";
 import { fetchStravaActivities, refreshStravaToken } from "@/lib/sync/strava";
+import { HISTORY_LOOKBACK_DAYS } from "@/lib/recommendations/history";
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
 
   const serviceClient = createServiceClient();
   const syncEnd = new Date();
-  const syncStart = new Date(syncEnd.getTime() - 45 * 24 * 60 * 60 * 1000);
+  const syncStart = new Date(syncEnd.getTime() - HISTORY_LOOKBACK_DAYS * 86_400_000);
   const results: string[] = [];
 
   // ── WHOOP sync ───────────────────────────────────────────────
@@ -181,7 +182,10 @@ export async function POST(request: NextRequest) {
       },
     });
     if (recRes.ok) {
+      const recommendationResult = await recRes.json();
       results.push("Recommendation updated");
+      if (recommendationResult.backfilled) results.push(`Backfilled ${recommendationResult.backfilled} historical recommendations`);
+      if (recommendationResult.backfillError) results.push(recommendationResult.backfillError);
     } else {
       results.push(`Recommendation: engine returned ${recRes.status}`);
     }
