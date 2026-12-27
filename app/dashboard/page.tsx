@@ -12,13 +12,14 @@ import { SleepRecommendationChart } from "@/components/charts/sleep-recommendati
 import { SyncStatus } from "@/components/dashboard/sync-status";
 import { MorningCheckIn } from "@/components/dashboard/morning-check-in";
 import { Badge } from "@/components/ui/badge";
+import { SESSION_LABELS } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/config/env";
 import { mockDashboardData } from "@/lib/mock-data";
 import { generateExplanation } from "@/lib/explanations/generator";
 import { RECOMMENDATION_RULE_VERSION } from "@/lib/recommendations/engine";
 import { readinessInputGaps } from "@/lib/sync/freshness";
-import { isUsableOvernightSleep } from "@/lib/sync/normalization";
+import { isUsableOvernightSleep, sleepBaselineHoursForDate } from "@/lib/sync/normalization";
 import type {
   DashboardData,
   DecisionContext,
@@ -55,7 +56,7 @@ async function getDashboardDataLive(): Promise<DashboardState> {
 
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
-  const d14ago = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000)
+  const d14ago = new Date(now.getTime() - 13 * 24 * 60 * 60 * 1000)
     .toISOString()
     .split("T")[0];
   const d30ago = new Date(
@@ -98,13 +99,14 @@ async function getDashboardDataLive(): Promise<DashboardState> {
       .limit(50),
     supabase
       .from("daily_metrics")
-      .select("date, recovery_score, load_3d, sleep_hours")
+      .select("date, recovery_score, load_3d, sleep_hours, sleep_quality_score")
       .eq("user_id", user.id)
       .gte("date", d14ago)
+      .lte("date", today)
       .order("date", { ascending: true }),
     supabase
       .from("recommendations")
-      .select("date, recommended_session")
+      .select("date, recommended_session, decision_context")
       .eq("user_id", user.id)
       .gte("date", d14ago),
     supabase
@@ -119,7 +121,7 @@ async function getDashboardDataLive(): Promise<DashboardState> {
       .order("source_created_at", { ascending: true }),
     supabase
       .from("whoop_sleep")
-      .select("start_time, end_time, sleep_seconds, raw_json")
+      .select("*")
       .eq("user_id", user.id)
       .gte("end_time", d30ago)
       .order("start_time", { ascending: true }),
@@ -177,15 +179,18 @@ async function getDashboardDataLive(): Promise<DashboardState> {
   const recentActivities = (activitiesRes.data ?? []) as unknown as StravaActivity[];
 
   // Merge per-day metrics with per-day session recommendations.
-  const recsByDate: Record<string, string> = Object.fromEntries(
-    (trendRecRes.data ?? []).map((r) => [r.date, r.recommended_session])
+  const recsByDate = new Map<string, { recommended_session: TrendPoint["recommended_session"]; decision_context?: DecisionContext | null }>(
+    (trendRecRes.data ?? []).map((row) => [row.date, row])
   );
   const trendData: TrendPoint[] = (trendMetRes.data ?? []).map((m) => ({
     date: m.date,
     recovery_score: m.recovery_score,
     load_3d: m.load_3d,
     sleep_hours: m.sleep_hours,
-    recommended_session: (recsByDate[m.date] as TrendPoint["recommended_session"] | undefined) ?? null,
+    sleep_quality_score: m.sleep_quality_score,
+    sleep_baseline_hours: sleepBaselineHoursForDate(sleepRes.data ?? [], m.date),
+    recommended_session: recsByDate.get(m.date)?.recommended_session ?? null,
+    recommendation_backfilled: recsByDate.get(m.date)?.decision_context?.backfilled === true,
   }));
 
   const recoveryRows = recoveryRes.data ?? [];
@@ -305,6 +310,7 @@ function HistoryTable({ data }: { data: DashboardData["trendData"] }) {
             <th className="px-4 py-3 text-left font-medium text-muted-foreground">Date</th>
             <th className="px-4 py-3 text-right font-medium text-muted-foreground">Recovery</th>
             <th className="px-4 py-3 text-right font-medium text-muted-foreground">Sleep</th>
+            <th className="px-4 py-3 text-right font-medium text-muted-foreground">Sleep quality</th>
             <th className="px-4 py-3 text-right font-medium text-muted-foreground">3-Day Load</th>
             <th className="px-4 py-3 text-left font-medium text-muted-foreground">Recommendation</th>
           </tr>
@@ -324,12 +330,16 @@ function HistoryTable({ data }: { data: DashboardData["trendData"] }) {
                 {row.sleep_hours != null ? `${row.sleep_hours.toFixed(1)}h` : "—"}
               </td>
               <td className="px-4 py-3 text-right">
+                {row.sleep_quality_score != null ? `${row.sleep_quality_score.toFixed(1)} / 10` : "—"}
+              </td>
+              <td className="px-4 py-3 text-right">
                 {row.load_3d != null ? `${Math.round(row.load_3d)} kJ` : "—"}
               </td>
               <td className="px-4 py-3">
                 {row.recommended_session ? (
                   <span className="capitalize text-muted-foreground">
-                    {row.recommended_session.replace("_", " ")}
+                    {SESSION_LABELS[row.recommended_session]}
+                    {row.recommendation_backfilled && <span className="ml-2 text-xs text-muted-foreground">(backfilled)</span>}
                   </span>
                 ) : "—"}
               </td>
@@ -407,8 +417,6 @@ export default async function DashboardPage() {
           <LoadCard metrics={metrics} window={7} details={loadDetails} />
         </div>
 
-        {state.kind === "live" && <MorningCheckIn />}
-
         {/* Middle row — recommendation */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-1">
@@ -426,6 +434,8 @@ export default async function DashboardPage() {
             <RecentSessionsCard activities={recentActivities} />
           </div>
         </div>
+
+        {state.kind === "live" && <MorningCheckIn />}
 
         {/* Bottom row — charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

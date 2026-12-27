@@ -5,7 +5,7 @@ import { mockTrendData, mockStravaActivities } from "@/lib/mock-data";
 import { SESSION_LABELS, SESSION_COLORS, formatDate, formatDuration, formatDistance } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/config/env";
-import type { SessionCategory, StravaActivity, TrendPoint } from "@/lib/types";
+import type { DecisionContext, SessionCategory, StravaActivity, TrendPoint } from "@/lib/types";
 
 async function getHistoryData(): Promise<{ trendData: TrendPoint[]; activities: StravaActivity[] }> {
   if (process.env.NEXT_PUBLIC_MOCK_MODE === "true") {
@@ -18,22 +18,25 @@ async function getHistoryData(): Promise<{ trendData: TrendPoint[]; activities: 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { trendData: [], activities: [] };
 
-  const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+  const since = new Date(Date.now() - 13 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
   const [metricsRes, recRes, activitiesRes] = await Promise.all([
-    supabase.from("daily_metrics").select("date, recovery_score, load_3d, sleep_hours").eq("user_id", user.id).gte("date", since).order("date", { ascending: false }),
-    supabase.from("recommendations").select("date, recommended_session").eq("user_id", user.id).gte("date", since),
+    supabase.from("daily_metrics").select("date, recovery_score, load_3d, sleep_hours, sleep_quality_score").eq("user_id", user.id).gte("date", since).order("date", { ascending: false }),
+    supabase.from("recommendations").select("date, recommended_session, decision_context").eq("user_id", user.id).gte("date", since),
     supabase.from("strava_activities").select("*").eq("user_id", user.id).order("start_date", { ascending: false }).limit(20),
   ]);
 
-  const sessionsByDate: Record<string, SessionCategory> = Object.fromEntries(
-    (recRes.data ?? []).filter((row) => row.recommended_session).map((row) => [row.date, row.recommended_session as SessionCategory])
+  const sessionsByDate = new Map<string, { recommended_session: SessionCategory; decision_context?: DecisionContext | null }>(
+    (recRes.data ?? []).map((row) => [row.date, row])
   );
   const trendData: TrendPoint[] = (metricsRes.data ?? []).map((row) => ({
     date: row.date,
     recovery_score: row.recovery_score,
     sleep_hours: row.sleep_hours,
     load_3d: row.load_3d,
-    recommended_session: sessionsByDate[row.date] ?? null,
+    sleep_baseline_hours: null, // not plotted on this page
+    sleep_quality_score: row.sleep_quality_score,
+    recommended_session: sessionsByDate.get(row.date)?.recommended_session ?? null,
+    recommendation_backfilled: sessionsByDate.get(row.date)?.decision_context?.backfilled === true,
   }));
 
   return { trendData, activities: (activitiesRes.data ?? []) as unknown as StravaActivity[] };
@@ -66,13 +69,14 @@ export default async function HistoryPage() {
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">Date</th>
                     <th className="px-4 py-3 text-right font-medium text-muted-foreground">Recovery</th>
                     <th className="px-4 py-3 text-right font-medium text-muted-foreground">Sleep (h)</th>
+                    <th className="px-4 py-3 text-right font-medium text-muted-foreground">Sleep quality</th>
                     <th className="px-4 py-3 text-right font-medium text-muted-foreground">3-Day Load</th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">Recommendation</th>
                   </tr>
                 </thead>
                 <tbody>
                   {trendData.length === 0 ? (
-                    <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">No live metrics yet. Open Connect and choose Sync Now.</td></tr>
+                    <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">No live metrics yet. Open Connect and choose Sync Now.</td></tr>
                   ) : trendData.map((row) => {
                     const session = row.recommended_session as SessionCategory | null;
                     return (
@@ -97,6 +101,9 @@ export default async function HistoryPage() {
                           {row.sleep_hours != null ? row.sleep_hours.toFixed(1) : "—"}
                         </td>
                         <td className="px-4 py-3 text-right">
+                          {row.sleep_quality_score != null ? `${row.sleep_quality_score.toFixed(1)} / 10` : "—"}
+                        </td>
+                        <td className="px-4 py-3 text-right">
                           {row.load_3d != null ? `${Math.round(row.load_3d)} kJ` : "—"}
                         </td>
                         <td className="px-4 py-3">
@@ -111,6 +118,7 @@ export default async function HistoryPage() {
                               {SESSION_LABELS[session]}
                             </span>
                           ) : "—"}
+                          {row.recommendation_backfilled && <span className="ml-2 text-xs text-muted-foreground">(backfilled)</span>}
                         </td>
                       </tr>
                     );

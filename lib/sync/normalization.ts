@@ -173,6 +173,20 @@ export function ewma(values: number[], alpha = EWMA_ALPHA, minSamples = BASELINE
   return result;
 }
 
+/** Same prior-night EWMA used by the sleep card and daily normalization. */
+export function sleepBaselineHoursForDate(sleepRecords: WhoopSleep[], date: string): number | null {
+  const end = Date.parse(date);
+  const start = end - BASELINE_WINDOW_DAYS * 86_400_000;
+  const values = sleepRecords.filter(isUsableOvernightSleep)
+    .filter((sleep) => {
+      const timestamp = Date.parse(sleep.end_time);
+      return timestamp >= start && timestamp < end;
+    })
+    .sort((a, b) => Date.parse(a.end_time) - Date.parse(b.end_time))
+    .map((sleep) => sleep.sleep_seconds / 3600);
+  return ewma(values);
+}
+
 function pctVsBaseline(value: number, baseline: number): number {
   if (baseline === 0) return 0;
   return ((value - baseline) / baseline) * 100;
@@ -373,18 +387,9 @@ export function normalizeDailyMetrics(input: NormalizationInput): DailyMetrics {
     return ts < dayStartMs && ts >= dayStartMs - daysAgoMs(SWC_WINDOW_DAYS);
   });
 
-  const baselineSleep = sleepRecords.filter((s) => {
-    const ts = new Date(s.end_time).getTime();
-    return (
-      ts < dayStartMs &&
-      ts >= dayStartMs - daysAgoMs(BASELINE_WINDOW_DAYS)
-    );
-  });
-
   // Values sorted oldest→newest (input contract) — EWMA processes in this order
   const hrvValues = baselineRecoveries.map((r) => r.hrv_rmssd).filter((v): v is number => v != null);
   const restingHrValues = baselineRecoveries.map((r) => r.resting_hr).filter((v): v is number => v != null);
-  const sleepHourValues = baselineSleep.map((s) => s.sleep_seconds / 3600);
   const hrvSwcPct = individualSwcPct(swcRecoveries.map((r) => r.hrv_rmssd).filter((v): v is number => v != null));
   const restingHrSwcPct = individualSwcPct(swcRecoveries.map((r) => r.resting_hr).filter((v): v is number => v != null));
   const sleepSwcPct = individualSwcPct(sleepRecords.filter((s) => {
@@ -395,7 +400,7 @@ export function normalizeDailyMetrics(input: NormalizationInput): DailyMetrics {
   // EWMA replaces simple rolling average — recent data weighted more heavily.
   const baselineHrv = ewma(hrvValues);
   const baselineRestingHr = ewma(restingHrValues);
-  const baselineSleepHours = ewma(sleepHourValues);
+  const baselineSleepHours = sleepBaselineHoursForDate(sleepRecords, dateStr);
 
   if (sleepHours != null) {
     sleepQualityScore = computeSleepQualityScore(
