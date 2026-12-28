@@ -24,7 +24,7 @@ export function RecentSessionsCard({ activities }: Props) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+        <CardTitle className="text-sm font-semibold text-foreground tracking-tight">
           Last 3 Sessions
         </CardTitle>
       </CardHeader>

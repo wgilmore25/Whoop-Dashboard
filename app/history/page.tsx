@@ -2,7 +2,7 @@ import { AppShell } from "@/components/layout/nav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { mockTrendData, mockStravaActivities } from "@/lib/mock-data";
-import { SESSION_LABELS, SESSION_COLORS, formatDate, formatDuration, formatDistance } from "@/lib/utils";
+import { SESSION_LABELS, SESSION_COLORS, SESSION_TEXT_COLORS, formatDate, formatDuration, formatDistance } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/config/env";
 import type { DecisionContext, SessionCategory, StravaActivity, TrendPoint } from "@/lib/types";
@@ -112,7 +112,7 @@ export default async function HistoryPage() {
                               className="text-xs font-medium px-2 py-0.5 rounded-full"
                               style={{
                                 backgroundColor: `${SESSION_COLORS[session]}20`,
-                                color: SESSION_COLORS[session],
+                                color: SESSION_TEXT_COLORS[session],
                               }}
                             >
                               {SESSION_LABELS[session]}

@@ -24,7 +24,7 @@ export function SleepRecommendationChart({ data }: Props) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+        <CardTitle className="text-sm font-semibold text-foreground tracking-tight">
           Sleep vs Recommendation (14 days) <MetricInfo title="Sleep versus recommendation chart">Bars show measured sleep duration and recommendation category. The line is the prior 14-night exponentially weighted baseline (minimum five nights), excluding the current night. Dashed outlines indicate retrospective recommendations.</MetricInfo>
         </CardTitle>
       </CardHeader>

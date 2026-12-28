@@ -39,7 +39,7 @@ export function RecoveryLoadChart({ data }: Props) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+        <CardTitle className="text-sm font-semibold text-foreground tracking-tight">
           Recovery vs Training Load (14 days) <MetricInfo title="Recovery versus load chart">Recovery uses the left axis (0–100); load uses the right axis. Each point is a daily observation, and the chart does not infer measurements between days.</MetricInfo>
         </CardTitle>
       </CardHeader>

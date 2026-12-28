@@ -4,44 +4,80 @@
 
 @layer base {
   :root {
-    --background: 0 0% 98%;
-    --foreground: 222 47% 11%;
+    /* Light-first performance dashboard. Use the stronger teal for readable
+       controls and the brighter accent for focus and supporting graphics. */
+    --background: 216 29.4% 96.7%;       /* #F4F6F9 */
+    --foreground: 206.3 50.6% 15.9%;      /* #142B3D */
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 206.3 50.6% 15.9%;
 
-    --primary: 221 83% 53%;
+    --primary: 175.3 77.4% 26.1%;       /* #0F766E */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 210 38.5% 94.9%;        /* #EDF2F7 */
+    --secondary-foreground: 206.3 50.6% 15.9%;
 
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 210 38.5% 94.9%;
+    --muted-foreground: 215.4 16.3% 46.9%; /* #64748B */
 
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 170.8 35.1% 92.7%;         /* #E6F3F1 */
+    --accent-foreground: 175.9 79.8% 21.4%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 221 83% 53%;
+    --border: 214.3 31.8% 91.4%;         /* #E2E8F0 */
+    --input: 212.7 26.8% 83.9%;
+    --ring: 174.7 83.9% 31.6%;           /* #0D9488 */
 
-    --radius: 0.75rem;
+    --radius: 0.875rem;
+    --shadow-panel: 0 1px 2px rgb(20 43 61 / 0.035), 0 4px 16px rgb(20 43 61 / 0.035);
+    --shadow-control: 0 1px 2px rgb(20 43 61 / 0.08);
   }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
+
+  html {
+    color-scheme: light;
+    scroll-padding-top: 5rem;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
+    font-optical-sizing: auto;
+  }
+
+  h1 {
+    letter-spacing: -0.035em;
+  }
+
+  h2, h3 {
+    letter-spacing: -0.02em;
+  }
+
+  table, dl, input[type="number"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: hsl(var(--primary));
+  }
+
+  :where(input, select, textarea):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
   }
 }
 
-/* Recharts text inherits our font */
+/* Keep dense data labels legible and numerically aligned. */
 .recharts-text {
   fill: hsl(var(--muted-foreground));
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }

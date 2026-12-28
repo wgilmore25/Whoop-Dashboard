@@ -35,6 +35,17 @@ export const SESSION_COLORS: Record<SessionCategory, string> = {
   strength_only: "#a78bfa",
 };
 
+// Darker companion colors keep categorical text legible on light surfaces.
+// Keep the existing series colors unchanged so chart categories do not change.
+export const SESSION_TEXT_COLORS: Record<SessionCategory, string> = {
+  off: "#475569",
+  recovery: "#1D4ED8",
+  zone2: "#047857",
+  tempo: "#92400E",
+  high_intensity: "#BE123C",
+  strength_only: "#6D28D9",
+};
+
 export const SESSION_LABELS: Record<SessionCategory, string> = {
   off: "Rest",
   recovery: "Recovery",
@@ -48,6 +59,12 @@ export const READINESS_COLORS: Record<ReadinessBucket, string> = {
   low: "#f43f5e",
   moderate: "#f59e0b",
   high: "#34d399",
+};
+
+export const READINESS_TEXT_COLORS: Record<ReadinessBucket, string> = {
+  low: "#BE123C",
+  moderate: "#92400E",
+  high: "#047857",
 };
 
 export const READINESS_LABELS: Record<ReadinessBucket, string> = {
