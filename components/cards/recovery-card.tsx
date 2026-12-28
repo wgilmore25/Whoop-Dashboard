@@ -45,7 +45,7 @@ export function RecoveryCard({ metrics, details }: Props) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+        <CardTitle className="text-sm font-semibold text-foreground tracking-tight">
           Recovery <MetricInfo title="Recovery">The ring shows your WHOOP recovery score. HRV and resting heart rate are compared with your personal 14-day baselines.</MetricInfo>
         </CardTitle>
       </CardHeader>

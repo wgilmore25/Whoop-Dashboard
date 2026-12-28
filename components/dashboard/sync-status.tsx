@@ -59,7 +59,7 @@ export function SyncStatus({ connections, now }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-xl border bg-card shadow-panel px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-2 text-sm text-emerald-700">
         <Wifi className="h-4 w-4" />
         <span role="status" className="font-medium">{message ?? "Live data connections"}</span>

@@ -303,7 +303,7 @@ function sourceDate(timestamp: string | null) {
 // Simple history table
 function HistoryTable({ data }: { data: DashboardData["trendData"] }) {
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
+    <div className="overflow-x-auto rounded-xl border bg-card shadow-panel">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b bg-secondary/50">
@@ -359,7 +359,7 @@ export default async function DashboardPage() {
     return (
       <AppShell>
         <div className="space-y-4">
-          <h1 className="text-2xl font-bold">Training Readiness</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Training Readiness</h1>
           {state.kind === "empty" ? (
             <>
               <p className="text-muted-foreground">No live metrics yet. <Link href="/connect" className="underline">Connect a provider</Link> and sync to get started.</p>
@@ -382,7 +382,7 @@ export default async function DashboardPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold">Training Readiness</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Training Readiness</h1>
             <p className="text-muted-foreground">
               {new Date().toLocaleDateString("en-US", {
                 weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC",
@@ -402,7 +402,7 @@ export default async function DashboardPage() {
               sleep {sourceDate(state.data.sourceDates.sleep)}, Strava activity {sourceDate(state.data.sourceDates.activity)}
             </p>
             {state.data.inputGaps.length > 0 && (
-              <p role="status" className="rounded-xl border bg-card px-4 py-3 text-sm">
+              <p role="status" className="rounded-xl border bg-card shadow-panel px-4 py-3 text-sm">
                 {state.data.inputGaps.join(" · ")}
               </p>
             )}
@@ -421,7 +421,7 @@ export default async function DashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-1">
             {recommendation ? <RecommendationCard recommendation={recommendation} /> : (
-              <div className="rounded-xl border bg-card p-4">
+              <div className="rounded-xl border bg-card shadow-panel p-4">
                 <h2 className="font-medium">Recommendation unavailable</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Check the data status above. Save your check-in or sync again to update guidance.</p>
               </div>

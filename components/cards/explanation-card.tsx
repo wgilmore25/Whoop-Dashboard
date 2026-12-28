@@ -13,7 +13,7 @@ export function ExplanationCard({ explanation, showSummary = true }: Props) {
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2">
           <Info className="h-4 w-4 text-muted-foreground" />
-          <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+          <CardTitle className="text-sm font-semibold text-foreground tracking-tight">
             Why This Recommendation
           </CardTitle>
         </div>

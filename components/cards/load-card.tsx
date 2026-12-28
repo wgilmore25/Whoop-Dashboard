@@ -48,14 +48,14 @@ export function LoadCard({ metrics, window, details }: Props) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+        <CardTitle className="text-sm font-semibold text-foreground tracking-tight">
           {window}-Day Load <MetricInfo title={`${window}-day load`}>Uses measured power-derived kJ when available; otherwise it uses an estimate. Estimates are intended for within-athlete trend tracking and are labelled as load points rather than interchangeable kJ.</MetricInfo>
         </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex items-end gap-2">
           <Zap className="h-6 w-6 text-amber-400 mb-1" />
-          <span className="text-3xl font-bold text-foreground">
+          <span className="text-3xl font-semibold tracking-tight tabular-nums text-foreground">
             {load != null ? Math.round(load) : "—"}
           </span>
           <span className="text-muted-foreground mb-1">{loadLabel}</span>

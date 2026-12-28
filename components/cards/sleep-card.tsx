@@ -24,14 +24,14 @@ export function SleepCard({ metrics, details }: Props) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+        <CardTitle className="text-sm font-semibold text-foreground tracking-tight">
           Sleep <MetricInfo title="Sleep">Duration is compared with your 14-day baseline. The quality score combines duration, efficiency and overnight continuity.</MetricInfo>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div>
-            <p className="text-3xl font-bold leading-none tabular-nums">
+            <p className="text-3xl font-semibold tracking-tight tabular-nums leading-none tabular-nums">
               {hours == null ? "—" : hours.toFixed(1)}{hours != null && <span className="ml-1 text-sm font-normal text-muted-foreground">hrs</span>}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">

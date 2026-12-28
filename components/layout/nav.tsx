@@ -35,7 +35,7 @@ export function Nav() {
             "flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors",
             pathname === href
               ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+              : "text-muted-foreground hover:text-accent-foreground hover:bg-accent"
           )}
         >
           <Icon className="h-4 w-4" />
@@ -49,7 +49,7 @@ export function Nav() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-white sticky top-0 z-10">
+      <header className="border-b bg-card sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
