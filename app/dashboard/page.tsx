@@ -294,12 +294,6 @@ async function getDashboardData(): Promise<DashboardState> {
   return { kind: "unavailable" };
 }
 
-function sourceDate(timestamp: string | null) {
-  return timestamp
-    ? new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(timestamp))
-    : "no recent record";
-}
-
 // Simple history table
 function HistoryTable({ data }: { data: DashboardData["trendData"] }) {
   return (
@@ -378,48 +372,38 @@ export default async function DashboardPage() {
 
   return (
     <AppShell>
-      <div className="space-y-8">
-        {/* Header */}
-        <div className="flex items-center justify-between">
+      <div className="space-y-6">
+        {/* Page header — keep connection status close to the date, not in a full-width panel. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Training Readiness</h1>
-            <p className="text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {new Date().toLocaleDateString("en-US", {
                 weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC",
               })}
             </p>
           </div>
-          {state.kind === "demo" && (
-            <Badge variant="warning">Demo data</Badge>
+          {state.kind === "demo" ? (
+            <Badge variant="warning" className="self-start">Demo data</Badge>
+          ) : (
+            <SyncStatus
+              connections={connections}
+              now={new Date().toISOString()}
+              snapshot={{ metricsDate: metrics.date, sourceDates: state.data.sourceDates }}
+            />
           )}
         </div>
 
-        {state.kind === "live" && (
-          <>
-            <SyncStatus connections={connections} now={new Date().toISOString()} />
-            <p className="text-sm text-muted-foreground">
-              Metrics for {metrics.date} (UTC) · Latest records (UTC): WHOOP recovery {sourceDate(state.data.sourceDates.recovery)},
-              sleep {sourceDate(state.data.sourceDates.sleep)}, Strava activity {sourceDate(state.data.sourceDates.activity)}
-            </p>
-            {state.data.inputGaps.length > 0 && (
-              <p role="status" className="rounded-xl border bg-card shadow-panel px-4 py-3 text-sm">
-                {state.data.inputGaps.join(" · ")}
-              </p>
-            )}
-          </>
+        {state.kind === "live" && state.data.inputGaps.length > 0 && (
+          <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+            <span className="font-semibold">Data needs attention:</span>{" "}
+            {state.data.inputGaps.join(" · ")}
+          </div>
         )}
 
-        {/* Top row — status cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <RecoveryCard metrics={metrics} details={recoveryDetails} />
-          <SleepCard metrics={metrics} details={sleepDetails} />
-          <LoadCard metrics={metrics} window={3} details={loadDetails} />
-          <LoadCard metrics={metrics} window={7} details={loadDetails} />
-        </div>
-
-        {/* Middle row — recommendation */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-1">
+        {/* Begin with the decision and its rationale. */}
+        <section aria-label="Today's training guidance" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className={explanation ? "min-w-0 lg:col-span-7 [&>div]:h-full" : "min-w-0 lg:col-span-12"}>
             {recommendation ? <RecommendationCard recommendation={recommendation} /> : (
               <div className="rounded-xl border bg-card shadow-panel p-4">
                 <h2 className="font-medium">Recommendation unavailable</h2>
@@ -427,21 +411,36 @@ export default async function DashboardPage() {
               </div>
             )}
           </div>
-          <div className="lg:col-span-1">
-            {explanation && <ExplanationCard explanation={explanation} showSummary={!recommendation?.plan} />}
+          {explanation && (
+            <div className="min-w-0 lg:col-span-5 [&>div]:h-full">
+              <ExplanationCard explanation={explanation} showSummary={!recommendation?.plan} />
+            </div>
+          )}
+        </section>
+
+        {/* Supporting evidence follows the decision. */}
+        <section aria-labelledby="readiness-load-heading" className="space-y-3">
+          <h2 id="readiness-load-heading" className="text-lg font-semibold tracking-tight">Readiness &amp; load</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <RecoveryCard metrics={metrics} details={recoveryDetails} />
+            <SleepCard metrics={metrics} details={sleepDetails} />
+            <LoadCard metrics={metrics} window={3} details={loadDetails} />
+            <LoadCard metrics={metrics} window={7} details={loadDetails} />
           </div>
-          <div className="lg:col-span-1">
-            <RecentSessionsCard activities={recentActivities} />
-          </div>
-        </div>
+        </section>
 
         {state.kind === "live" && <MorningCheckIn />}
 
-        {/* Bottom row — charts */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <RecoveryLoadChart data={trendData} />
-          <SleepRecommendationChart data={trendData} />
-        </div>
+        {/* Trends remain together, with a full-width recent-session strip below. */}
+        <section aria-labelledby="trends-heading" className="space-y-3">
+          <h2 id="trends-heading" className="text-lg font-semibold tracking-tight">Recent trends</h2>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <RecoveryLoadChart data={trendData} />
+            <SleepRecommendationChart data={trendData} />
+          </div>
+        </section>
+
+        <RecentSessionsCard activities={recentActivities} layout="horizontal" />
 
         {/* History table */}
         <div>
