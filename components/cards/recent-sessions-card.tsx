@@ -16,9 +16,10 @@ const ACTIVITY_ICONS: Record<string, string> = {
 
 interface Props {
   activities: StravaActivity[];
+  layout?: "vertical" | "horizontal";
 }
 
-export function RecentSessionsCard({ activities }: Props) {
+export function RecentSessionsCard({ activities, layout = "vertical" }: Props) {
   const recent = activities.slice(0, 3);
 
   return (
@@ -32,11 +33,13 @@ export function RecentSessionsCard({ activities }: Props) {
         {recent.length === 0 ? (
           <p className="text-sm text-muted-foreground">No recent activities found.</p>
         ) : (
-          <div className="space-y-3">
+          <div className={layout === "horizontal" ? "grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-0" : "space-y-3"}>
             {recent.map((a) => (
               <div
                 key={a.id}
-                className="flex items-start gap-3 pb-3 border-b last:border-0 last:pb-0"
+                className={layout === "horizontal"
+                  ? "flex min-w-0 items-start gap-3 border-b pb-3 last:border-0 last:pb-0 lg:border-b-0 lg:border-r lg:px-4 lg:pb-0 lg:first:pl-0 lg:last:pr-0"
+                  : "flex items-start gap-3 pb-3 border-b last:border-0 last:pb-0"}
               >
                 <span className="text-xl">
                   {ACTIVITY_ICONS[a.type] ?? ACTIVITY_ICONS.Default}
